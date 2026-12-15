@@ -3,6 +3,8 @@ require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 const connectDB = require("./config/db");
+const transactionRoutes = require("./routes/transactionRoutes");
+const { notFound, errorHandler } = require("./middleware/errorHandler");
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -11,13 +13,20 @@ const PORT = process.env.PORT || 5000;
 app.use(cors());
 app.use(express.json());
 
-// Test route
+// Health check
 app.get("/api/health", (req, res) => {
   res.status(200).json({
     success: true,
     message: "SpendWise API is running",
   });
 });
+
+// Routes
+app.use("/api/transactions", transactionRoutes);
+
+// Error handling (must come AFTER all routes)
+app.use(notFound);
+app.use(errorHandler);
 
 // Connect to the database first, then start the server
 const startServer = async () => {
