@@ -9,6 +9,10 @@ const pickFields = (body) => {
   return { title, amount, type, category, date, description };
 };
 
+// Body must be a plain JSON object, not missing, an array or a string
+const isValidBody = (body) =>
+  body !== null && typeof body === "object" && !Array.isArray(body);
+
 // Make user text safe to use inside a regular expression
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -60,14 +64,14 @@ const buildFilter = (query) => {
   return { filter };
 };
 
-// GET /api/transactions
-// GET /api/transactions?search=&type=&category=&startDate=&endDate=
+// GET /api/transactions?search=&type=&category=&startDate=&endDate=&limit=
 const getTransactions = async (req, res, next) => {
   try {
     const { filter, error } = buildFilter(req.query);
     if (error) {
       return res.status(400).json({ success: false, message: error });
     }
+
     let query = Transaction.find(filter).sort({ date: -1, createdAt: -1 });
 
     // Optional ?limit=5 (maximum 100)
@@ -103,6 +107,11 @@ const getTransactionById = async (req, res, next) => {
 // POST /api/transactions
 const createTransaction = async (req, res, next) => {
   try {
+    if (!isValidBody(req.body)) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Request body must be a JSON object" });
+    }
     const transaction = await Transaction.create(pickFields(req.body));
     res.status(201).json({ success: true, data: transaction });
   } catch (error) {
@@ -113,6 +122,11 @@ const createTransaction = async (req, res, next) => {
 // PUT /api/transactions/:id
 const updateTransaction = async (req, res, next) => {
   try {
+    if (!isValidBody(req.body)) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Request body must be a JSON object" });
+    }
     const transaction = await Transaction.findByIdAndUpdate(
       req.params.id,
       pickFields(req.body),
