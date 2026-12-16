@@ -2,8 +2,14 @@ import api from "./api";
 
 // Your backend replies { success, data }. These functions return just `data`.
 
-export const getTransactions = async () => {
-  const response = await api.get("/transactions");
+export const getTransactions = async (filters = {}) => {
+  // Keep only filters that have a value
+  const params = {};
+  Object.entries(filters).forEach(([key, value]) => {
+    if (value) params[key] = value;
+  });
+
+  const response = await api.get("/transactions", { params });
   return response.data.data;
 };
 

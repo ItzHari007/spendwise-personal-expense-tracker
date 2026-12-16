@@ -1,11 +1,17 @@
 import TransactionItem from "./TransactionItem";
 
-function TransactionList({ transactions, onEdit, onDelete }) {
+function TransactionList({
+  transactions,
+  onEdit,
+  onDelete,
+  emptyTitle = "No transactions yet.",
+  emptyText = "Add your first income or expense to get started.",
+}) {
   if (transactions.length === 0) {
     return (
       <div className="empty-state">
-        <p>No transactions yet.</p>
-        <p>Add your first income or expense to get started.</p>
+        <p>{emptyTitle}</p>
+        <p>{emptyText}</p>
       </div>
     );
   }

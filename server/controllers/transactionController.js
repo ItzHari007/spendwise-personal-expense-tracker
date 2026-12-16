@@ -1,15 +1,75 @@
 const Transaction = require("../models/Transaction");
 
+const { CATEGORIES } = Transaction;
+const TYPES = ["income", "expense"];
+
 // Only these fields may be set by the client
 const pickFields = (body) => {
   const { title, amount, type, category, date, description } = body;
   return { title, amount, type, category, date, description };
 };
 
+// Make user text safe to use inside a regular expression
+const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// "2026-12-05" -> Date (start or end of that day, UTC). Returns null if invalid.
+const parseDay = (value, endOfDay = false) => {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const time = endOfDay ? "T23:59:59.999Z" : "T00:00:00.000Z";
+  const parsed = new Date(`${value}${time}`);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+};
+
+// Turns req.query into a MongoDB filter. Returns { filter } or { error }.
+const buildFilter = (query) => {
+  const { search, type, category, startDate, endDate } = query;
+  const filter = {};
+
+  if (typeof search === "string" && search.trim()) {
+    const pattern = new RegExp(escapeRegex(search.trim()), "i");
+    filter.$or = [{ title: pattern }, { description: pattern }];
+  }
+
+  if (type) {
+    if (!TYPES.includes(type)) return { error: "Type must be income or expense" };
+    filter.type = type;
+  }
+
+  if (category) {
+    if (!CATEGORIES.includes(category)) return { error: "Invalid category" };
+    filter.category = category;
+  }
+
+  if (startDate || endDate) {
+    filter.date = {};
+    if (startDate) {
+      const start = parseDay(startDate);
+      if (!start) return { error: "startDate must be in YYYY-MM-DD format" };
+      filter.date.$gte = start;
+    }
+    if (endDate) {
+      const end = parseDay(endDate, true);
+      if (!end) return { error: "endDate must be in YYYY-MM-DD format" };
+      filter.date.$lte = end;
+    }
+    if (filter.date.$gte && filter.date.$lte && filter.date.$gte > filter.date.$lte) {
+      return { error: "Start date cannot be after end date" };
+    }
+  }
+
+  return { filter };
+};
+
 // GET /api/transactions
+// GET /api/transactions?search=&type=&category=&startDate=&endDate=
 const getTransactions = async (req, res, next) => {
   try {
-    const transactions = await Transaction.find().sort({ date: -1, createdAt: -1 });
+    const { filter, error } = buildFilter(req.query);
+    if (error) {
+      return res.status(400).json({ success: false, message: error });
+    }
+
+    const transactions = await Transaction.find(filter).sort({ date: -1, createdAt: -1 });
     res.status(200).json({
       success: true,
       count: transactions.length,

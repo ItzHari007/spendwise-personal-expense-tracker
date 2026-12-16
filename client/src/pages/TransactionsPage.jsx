@@ -1,12 +1,23 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import TransactionList from "../components/TransactionList";
 import ConfirmationDialog from "../components/ConfirmationDialog";
 import Notification from "../components/Notification";
 import LoadingState from "../components/LoadingState";
 import ErrorMessage from "../components/ErrorMessage";
+import SearchBar from "../components/SearchBar";
+import FilterSection from "../components/FilterSection";
+import useDebounce from "../hooks/useDebounce";
 import { getTransactions, deleteTransaction } from "../services/transactionService";
 import { getErrorMessage } from "../utils/getErrorMessage";
+
+const EMPTY_FILTERS = {
+  search: "",
+  type: "",
+  category: "",
+  startDate: "",
+  endDate: "",
+};
 
 function TransactionsPage() {
   const navigate = useNavigate();
@@ -15,6 +26,8 @@ function TransactionsPage() {
   const [transactions, setTransactions] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
+  const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [notification, setNotification] = useState(
     location.state?.message
       ? { type: "success", message: location.state.message }
@@ -23,22 +36,54 @@ function TransactionsPage() {
   const [pendingDelete, setPendingDelete] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const loadTransactions = useCallback(async () => {
-    try {
-      setIsLoading(true);
-      setLoadError("");
-      const data = await getTransactions();
-      setTransactions(data);
-    } catch (error) {
-      setLoadError(getErrorMessage(error));
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+  // Wait until the user pauses typing before searching
+  const debouncedSearch = useDebounce(filters.search, 400);
 
+  const hasActiveFilters = Object.values(filters).some((value) => value !== "");
+
+  // Load whenever a filter changes (or the user presses "Try again")
   useEffect(() => {
+    if (filters.startDate && filters.endDate && filters.startDate > filters.endDate) {
+      setLoadError("Start date cannot be after end date");
+      setIsLoading(false);
+      return;
+    }
+
+    let ignore = false;
+
+    const loadTransactions = async () => {
+      try {
+        setIsLoading(true);
+        setLoadError("");
+        const data = await getTransactions({
+          search: debouncedSearch,
+          type: filters.type,
+          category: filters.category,
+          startDate: filters.startDate,
+          endDate: filters.endDate,
+        });
+        if (!ignore) setTransactions(data);
+      } catch (error) {
+        if (!ignore) setLoadError(getErrorMessage(error));
+      } finally {
+        if (!ignore) setIsLoading(false);
+      }
+    };
+
     loadTransactions();
-  }, [loadTransactions]);
+
+    // Cleanup: if filters change again, ignore this older request's result
+    return () => {
+      ignore = true;
+    };
+  }, [
+    debouncedSearch,
+    filters.type,
+    filters.category,
+    filters.startDate,
+    filters.endDate,
+    reloadKey,
+  ]);
 
   // Clear the passed message so it doesn't reappear when the page is refreshed
   useEffect(() => {
@@ -46,6 +91,10 @@ function TransactionsPage() {
       navigate(location.pathname, { replace: true, state: null });
     }
   }, [location, navigate]);
+
+  const handleFilterChange = (name, value) => {
+    setFilters((previous) => ({ ...previous, [name]: value }));
+  };
 
   const handleEdit = (transaction) => {
     navigate(`/transactions/${transaction._id}/edit`);
@@ -77,18 +126,45 @@ function TransactionsPage() {
         onClose={() => setNotification(null)}
       />
 
+      <SearchBar
+        value={filters.search}
+        onChange={(value) => handleFilterChange("search", value)}
+      />
+
+      <FilterSection
+        filters={filters}
+        onChange={handleFilterChange}
+        onClear={() => setFilters(EMPTY_FILTERS)}
+        hasActiveFilters={hasActiveFilters}
+      />
+
       {isLoading && <LoadingState message="Loading transactions..." />}
 
       {!isLoading && loadError && (
-        <ErrorMessage message={loadError} onRetry={loadTransactions} />
+        <ErrorMessage
+          message={loadError}
+          onRetry={() => setReloadKey((key) => key + 1)}
+        />
       )}
 
       {!isLoading && !loadError && (
-        <TransactionList
-          transactions={transactions}
-          onEdit={handleEdit}
-          onDelete={setPendingDelete}
-        />
+        <>
+          <p className="result-count">
+            {transactions.length} transaction{transactions.length === 1 ? "" : "s"}
+            {hasActiveFilters ? " found" : ""}
+          </p>
+          <TransactionList
+            transactions={transactions}
+            onEdit={handleEdit}
+            onDelete={setPendingDelete}
+            emptyTitle={
+              hasActiveFilters ? "No transactions match your filters." : undefined
+            }
+            emptyText={
+              hasActiveFilters ? "Try changing or clearing the filters." : undefined
+            }
+          />
+        </>
       )}
 
       <ConfirmationDialog
