@@ -9,7 +9,9 @@ const pageTitles = {
 
 function Navbar() {
   const location = useLocation();
-  const title = pageTitles[location.pathname] || "SpendWise";
+  const title = location.pathname.endsWith("/edit")
+  ? "Edit Transaction"
+  : pageTitles[location.pathname] || "SpendWise";
 
   const today = new Date().toLocaleDateString("en-IN", {
     weekday: "long",

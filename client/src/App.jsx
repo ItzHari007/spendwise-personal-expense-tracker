@@ -5,6 +5,7 @@ import TransactionsPage from "./pages/TransactionsPage";
 import AnalyticsPage from "./pages/AnalyticsPage";
 import AddTransactionPage from "./pages/AddTransactionPage";
 import NotFoundPage from "./pages/NotFoundPage";
+import EditTransactionPage from "./pages/EditTransactionPage";
 
 function App() {
   return (
@@ -12,6 +13,7 @@ function App() {
       <Route element={<AppLayout />}>
         <Route path="/" element={<DashboardPage />} />
         <Route path="/transactions" element={<TransactionsPage />} />
+        <Route path="/transactions/:id/edit" element={<EditTransactionPage />} />
         <Route path="/analytics" element={<AnalyticsPage />} />
         <Route path="/add" element={<AddTransactionPage />} />
         <Route path="*" element={<NotFoundPage />} />

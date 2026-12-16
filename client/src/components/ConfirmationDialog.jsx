@@ -1,4 +1,11 @@
-function ConfirmationDialog({ isOpen, title, message, onConfirm, onCancel }) {
+function ConfirmationDialog({
+  isOpen,
+  title,
+  message,
+  onConfirm,
+  onCancel,
+  isProcessing = false,
+}) {
   if (!isOpen) return null;
 
   return (
@@ -7,11 +14,15 @@ function ConfirmationDialog({ isOpen, title, message, onConfirm, onCancel }) {
         <h3>{title}</h3>
         <p>{message}</p>
         <div className="dialog-actions">
-          <button className="btn" onClick={onCancel}>
+          <button className="btn" onClick={onCancel} disabled={isProcessing}>
             Cancel
           </button>
-          <button className="btn btn-danger-solid" onClick={onConfirm}>
-            Delete
+          <button
+            className="btn btn-danger-solid"
+            onClick={onConfirm}
+            disabled={isProcessing}
+          >
+            {isProcessing ? "Deleting..." : "Delete"}
           </button>
         </div>
       </div>
