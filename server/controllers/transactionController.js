@@ -3,6 +3,8 @@ const Transaction = require("../models/Transaction");
 const { CATEGORIES } = Transaction;
 const TYPES = ["income", "expense"];
 
+// ---------- Small helpers ----------
+
 // Only these fields may be set by the client
 const pickFields = (body) => {
   const { title, amount, type, category, date, description } = body;
@@ -12,6 +14,14 @@ const pickFields = (body) => {
 // Body must be a plain JSON object, not missing, an array or a string
 const isValidBody = (body) =>
   body !== null && typeof body === "object" && !Array.isArray(body);
+
+const sendNotFound = (res) =>
+  res.status(404).json({ success: false, message: "Transaction not found" });
+
+const sendInvalidBody = (res) =>
+  res
+    .status(400)
+    .json({ success: false, message: "Request body must be a JSON object" });
 
 // Make user text safe to use inside a regular expression
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -64,6 +74,8 @@ const buildFilter = (query) => {
   return { filter };
 };
 
+// ---------- Controllers ----------
+
 // GET /api/transactions?search=&type=&category=&startDate=&endDate=&limit=
 const getTransactions = async (req, res, next) => {
   try {
@@ -96,7 +108,7 @@ const getTransactionById = async (req, res, next) => {
   try {
     const transaction = await Transaction.findById(req.params.id);
     if (!transaction) {
-      return res.status(404).json({ success: false, message: "Transaction not found" });
+      return sendNotFound(res);
     }
     res.status(200).json({ success: true, data: transaction });
   } catch (error) {
@@ -108,9 +120,7 @@ const getTransactionById = async (req, res, next) => {
 const createTransaction = async (req, res, next) => {
   try {
     if (!isValidBody(req.body)) {
-      return res
-        .status(400)
-        .json({ success: false, message: "Request body must be a JSON object" });
+      return sendInvalidBody(res);
     }
     const transaction = await Transaction.create(pickFields(req.body));
     res.status(201).json({ success: true, data: transaction });
@@ -123,9 +133,7 @@ const createTransaction = async (req, res, next) => {
 const updateTransaction = async (req, res, next) => {
   try {
     if (!isValidBody(req.body)) {
-      return res
-        .status(400)
-        .json({ success: false, message: "Request body must be a JSON object" });
+      return sendInvalidBody(res);
     }
     const transaction = await Transaction.findByIdAndUpdate(
       req.params.id,
@@ -133,7 +141,7 @@ const updateTransaction = async (req, res, next) => {
       { new: true, runValidators: true }
     );
     if (!transaction) {
-      return res.status(404).json({ success: false, message: "Transaction not found" });
+      return sendNotFound(res);
     }
     res.status(200).json({ success: true, data: transaction });
   } catch (error) {
@@ -146,7 +154,7 @@ const deleteTransaction = async (req, res, next) => {
   try {
     const transaction = await Transaction.findByIdAndDelete(req.params.id);
     if (!transaction) {
-      return res.status(404).json({ success: false, message: "Transaction not found" });
+      return sendNotFound(res);
     }
     res.status(200).json({ success: true, message: "Transaction deleted" });
   } catch (error) {

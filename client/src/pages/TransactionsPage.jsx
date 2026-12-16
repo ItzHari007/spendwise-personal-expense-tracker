@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import TransactionList from "../components/TransactionList";
 import ConfirmationDialog from "../components/ConfirmationDialog";
 import Notification from "../components/Notification";
@@ -11,23 +11,24 @@ import useDebounce from "../hooks/useDebounce";
 import { getTransactions, deleteTransaction } from "../services/transactionService";
 import { getErrorMessage } from "../utils/getErrorMessage";
 
-const EMPTY_FILTERS = {
-  search: "",
-  type: "",
-  category: "",
-  startDate: "",
-  endDate: "",
-};
-
 function TransactionsPage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  // Filters now live in the URL, e.g. /transactions?type=expense&category=Food
+  const filters = {
+    search: searchParams.get("search") || "",
+    type: searchParams.get("type") || "",
+    category: searchParams.get("category") || "",
+    startDate: searchParams.get("startDate") || "",
+    endDate: searchParams.get("endDate") || "",
+  };
 
   const [transactions, setTransactions] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
-  const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [notification, setNotification] = useState(
     location.state?.message
       ? { type: "success", message: location.state.message }
@@ -85,19 +86,32 @@ function TransactionsPage() {
     reloadKey,
   ]);
 
-  // Clear the passed message so it doesn't reappear when the page is refreshed
+  // Clear the passed message so it doesn't reappear on refresh.
+  // location.search is kept so the filters in the URL are not lost.
   useEffect(() => {
     if (location.state?.message) {
-      navigate(location.pathname, { replace: true, state: null });
+      navigate(`${location.pathname}${location.search}`, {
+        replace: true,
+        state: null,
+      });
     }
   }, [location, navigate]);
 
   const handleFilterChange = (name, value) => {
-    setFilters((previous) => ({ ...previous, [name]: value }));
+    const next = new URLSearchParams(searchParams);
+    if (value) {
+      next.set(name, value);
+    } else {
+      next.delete(name);
+    }
+    // replace: true stops every keystroke from adding a history entry
+    setSearchParams(next, { replace: true });
   };
 
   const handleEdit = (transaction) => {
-    navigate(`/transactions/${transaction._id}/edit`);
+    navigate(`/transactions/${transaction._id}/edit`, {
+      state: { returnSearch: location.search },
+    });
   };
 
   const handleConfirmDelete = async () => {
@@ -134,7 +148,7 @@ function TransactionsPage() {
       <FilterSection
         filters={filters}
         onChange={handleFilterChange}
-        onClear={() => setFilters(EMPTY_FILTERS)}
+        onClear={() => setSearchParams({}, { replace: true })}
         hasActiveFilters={hasActiveFilters}
       />
 
