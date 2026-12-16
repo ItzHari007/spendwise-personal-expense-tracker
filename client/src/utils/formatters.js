@@ -23,3 +23,20 @@ export const getTodayString = () => {
   const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
   return local.toISOString().slice(0, 10);
 };
+
+// "2026-12" -> "Dec 2026"
+export const formatMonth = (monthKey) => {
+  const [year, month] = monthKey.split("-");
+  return new Date(Date.UTC(Number(year), Number(month) - 1, 1)).toLocaleDateString(
+    "en-IN",
+    { month: "short", year: "numeric", timeZone: "UTC" }
+  );
+};
+
+// 108000 -> "1.1L" style short numbers for chart axes
+export const formatCompact = (value) => {
+  return new Intl.NumberFormat("en-IN", {
+    notation: "compact",
+    maximumFractionDigits: 1,
+  }).format(value);
+};

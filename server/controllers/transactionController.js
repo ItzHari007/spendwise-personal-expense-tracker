@@ -68,8 +68,15 @@ const getTransactions = async (req, res, next) => {
     if (error) {
       return res.status(400).json({ success: false, message: error });
     }
+    let query = Transaction.find(filter).sort({ date: -1, createdAt: -1 });
 
-    const transactions = await Transaction.find(filter).sort({ date: -1, createdAt: -1 });
+    // Optional ?limit=5 (maximum 100)
+    const limit = Number.parseInt(req.query.limit, 10);
+    if (Number.isInteger(limit) && limit > 0) {
+      query = query.limit(Math.min(limit, 100));
+    }
+
+    const transactions = await query;
     res.status(200).json({
       success: true,
       count: transactions.length,
