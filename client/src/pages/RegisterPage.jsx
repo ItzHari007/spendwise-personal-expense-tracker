@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
 import { getErrorMessage } from "../utils/getErrorMessage";
-
+import { useAuth } from "../context/useAuth";
 function RegisterPage() {
   const { user, register } = useAuth();
   const navigate = useNavigate();

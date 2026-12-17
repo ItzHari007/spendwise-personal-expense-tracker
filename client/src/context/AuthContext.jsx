@@ -1,8 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { TOKEN_KEY } from "../services/api";
 import { getCurrentUser, loginUser, registerUser } from "../services/authService";
-
-const AuthContext = createContext(null);
+import { AuthContext } from "./authContextObject";
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -55,5 +54,3 @@ export function AuthProvider({ children }) {
     </AuthContext.Provider>
   );
 }
-
-export const useAuth = () => useContext(AuthContext);

@@ -1,6 +1,6 @@
 import { Navigate, Outlet } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
 import LoadingState from "./LoadingState";
+import { useAuth } from "../context/useAuth";
 
 function ProtectedRoute() {
   const { user, isLoading } = useAuth();

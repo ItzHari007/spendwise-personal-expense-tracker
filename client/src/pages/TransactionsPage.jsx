@@ -16,7 +16,7 @@ function TransactionsPage() {
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  // Filters now live in the URL, e.g. /transactions?type=expense&category=Food
+  // Filters live in the URL, so they survive refresh and the Back button
   const filters = {
     search: searchParams.get("search") || "",
     type: searchParams.get("type") || "",
@@ -42,14 +42,14 @@ function TransactionsPage() {
 
   const hasActiveFilters = Object.values(filters).some((value) => value !== "");
 
+  // Calculated during rendering, so no state is needed
+  const dateRangeError =
+    filters.startDate && filters.endDate && filters.startDate > filters.endDate
+      ? "Start date cannot be after end date"
+      : "";
+
   // Load whenever a filter changes (or the user presses "Try again")
   useEffect(() => {
-    if (filters.startDate && filters.endDate && filters.startDate > filters.endDate) {
-      setLoadError("Start date cannot be after end date");
-      setIsLoading(false);
-      return;
-    }
-
     let ignore = false;
 
     const loadTransactions = async () => {
@@ -71,7 +71,9 @@ function TransactionsPage() {
       }
     };
 
-    loadTransactions();
+    if (!dateRangeError) {
+      loadTransactions();
+    }
 
     // Cleanup: if filters change again, ignore this older request's result
     return () => {
@@ -83,17 +85,14 @@ function TransactionsPage() {
     filters.category,
     filters.startDate,
     filters.endDate,
+    dateRangeError,
     reloadKey,
   ]);
 
-  // Clear the passed message so it doesn't reappear on refresh.
-  // location.search is kept so the filters in the URL are not lost.
+  // Clear the passed message so it doesn't reappear when the page is refreshed
   useEffect(() => {
     if (location.state?.message) {
-      navigate(`${location.pathname}${location.search}`, {
-        replace: true,
-        state: null,
-      });
+      navigate(location.pathname, { replace: true, state: null });
     }
   }, [location, navigate]);
 
@@ -104,14 +103,11 @@ function TransactionsPage() {
     } else {
       next.delete(name);
     }
-    // replace: true stops every keystroke from adding a history entry
     setSearchParams(next, { replace: true });
   };
 
   const handleEdit = (transaction) => {
-    navigate(`/transactions/${transaction._id}/edit`, {
-      state: { returnSearch: location.search },
-    });
+    navigate(`/transactions/${transaction._id}/edit`);
   };
 
   const handleConfirmDelete = async () => {
@@ -152,16 +148,20 @@ function TransactionsPage() {
         hasActiveFilters={hasActiveFilters}
       />
 
-      {isLoading && <LoadingState message="Loading transactions..." />}
+      {dateRangeError && <ErrorMessage message={dateRangeError} />}
 
-      {!isLoading && loadError && (
+      {!dateRangeError && isLoading && (
+        <LoadingState message="Loading transactions..." />
+      )}
+
+      {!dateRangeError && !isLoading && loadError && (
         <ErrorMessage
           message={loadError}
           onRetry={() => setReloadKey((key) => key + 1)}
         />
       )}
 
-      {!isLoading && !loadError && (
+      {!dateRangeError && !isLoading && !loadError && (
         <>
           <p className="result-count">
             {transactions.length} transaction{transactions.length === 1 ? "" : "s"}
