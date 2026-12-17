@@ -16,17 +16,21 @@ function ExpenseChart({ data }) {
     );
   }
 
+  const total = data.reduce((sum, item) => sum + item.total, 0);
+
   return (
-    <div className="chart-box">
+    <div className="chart-box chart-donut">
       <ResponsiveContainer width="100%" height="100%">
         <PieChart>
           <Pie
             data={data}
             dataKey="total"
             nameKey="category"
-            innerRadius="50%"
-            outerRadius="80%"
-            paddingAngle={2}
+            innerRadius="62%"
+            outerRadius="85%"
+            paddingAngle={3}
+            stroke="#fffdf8"
+            strokeWidth={2}
           >
             {data.map((entry, index) => (
               <Cell key={entry.category} fill={COLORS[index % COLORS.length]} />
@@ -36,6 +40,10 @@ function ExpenseChart({ data }) {
           <Legend />
         </PieChart>
       </ResponsiveContainer>
+      <div className="donut-center">
+        <span className="donut-label">Total spent</span>
+        <span className="donut-value">{formatCurrency(total)}</span>
+      </div>
     </div>
   );
 }
