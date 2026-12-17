@@ -17,19 +17,27 @@ const round = (value) => Math.round(value * 100) / 100;
 // GET /api/dashboard/summary
 const getSummary = async (req, res, next) => {
   try {
-    // All-time totals
+    const userId = req.user._id;
+
+    // All-time totals for this user
     const allTime = await Transaction.aggregate([
+      { $match: { user: userId } },
       { $group: { _id: "$type", total: { $sum: "$amount" } } },
     ]);
     const totals = extractTotals(allTime);
 
-    // Current month totals
+    // Current month totals for this user
     const now = new Date();
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
     const startOfNextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
 
     const thisMonth = await Transaction.aggregate([
-      { $match: { date: { $gte: startOfMonth, $lt: startOfNextMonth } } },
+      {
+        $match: {
+          user: userId,
+          date: { $gte: startOfMonth, $lt: startOfNextMonth },
+        },
+      },
       { $group: { _id: "$type", total: { $sum: "$amount" } } },
     ]);
     const monthTotals = extractTotals(thisMonth);
@@ -52,8 +60,11 @@ const getSummary = async (req, res, next) => {
 // GET /api/dashboard/analytics
 const getAnalytics = async (req, res, next) => {
   try {
-    // Income and expense per month
+    const userId = req.user._id;
+
+    // Income and expense per month for this user
     const monthlyRaw = await Transaction.aggregate([
+      { $match: { user: userId } },
       {
         $group: {
           _id: {
@@ -79,9 +90,9 @@ const getAnalytics = async (req, res, next) => {
     });
     const monthly = Object.values(monthlyMap);
 
-    // Expense total per category
+    // Expense total per category for this user
     const categoryRaw = await Transaction.aggregate([
-      { $match: { type: "expense" } },
+      { $match: { user: userId, type: "expense" } },
       { $group: { _id: "$category", total: { $sum: "$amount" } } },
       { $sort: { total: -1 } },
     ]);

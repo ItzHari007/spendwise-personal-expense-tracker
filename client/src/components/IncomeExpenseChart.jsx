@@ -34,8 +34,8 @@ function IncomeExpenseChart({ data }) {
           <YAxis tickFormatter={(value) => `₹${formatCompact(value)}`} width={70} />
           <Tooltip formatter={(value) => formatCurrency(value)} />
           <Legend />
-          <Bar dataKey="income" name="Income" fill="#16a34a" radius={[6, 6, 0, 0]} />
-          <Bar dataKey="expense" name="Expense" fill="#dc2626" radius={[6, 6, 0, 0]} />
+          <Bar dataKey="income" name="Income" fill="#2f6b4f" radius={[3, 3, 0, 0]} />
+          <Bar dataKey="expense" name="Expense" fill="#9b2c2c" radius={[3, 3, 0, 0]} />
         </BarChart>
       </ResponsiveContainer>
     </div>

@@ -11,6 +11,7 @@ function Sidebar() {
   return (
     <aside className="sidebar">
       <div className="sidebar-brand">SpendWise</div>
+      <div className="sidebar-tagline">Personal Finance</div>
       <nav className="sidebar-nav">
         {menuItems.map((item) => (
           <NavLink

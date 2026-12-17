@@ -56,6 +56,13 @@ const errorHandler = (err, req, res, next) => {
       message: "Database is temporarily unavailable. Please try again shortly.",
     });
   }
+    // Duplicate key (e.g. same email registered twice at once)
+  if (err.code === 11000) {
+    return res.status(409).json({
+      success: false,
+      message: "That value is already in use",
+    });
+  }
 
   // 6. Anything else: log details on the server, send a safe message
   console.error(err);

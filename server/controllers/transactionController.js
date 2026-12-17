@@ -3,15 +3,12 @@ const Transaction = require("../models/Transaction");
 const { CATEGORIES } = Transaction;
 const TYPES = ["income", "expense"];
 
-// ---------- Small helpers ----------
-
-// Only these fields may be set by the client
+// Only these fields may be set by the client (never `user`)
 const pickFields = (body) => {
   const { title, amount, type, category, date, description } = body;
   return { title, amount, type, category, date, description };
 };
 
-// Body must be a plain JSON object, not missing, an array or a string
 const isValidBody = (body) =>
   body !== null && typeof body === "object" && !Array.isArray(body);
 
@@ -19,14 +16,10 @@ const sendNotFound = (res) =>
   res.status(404).json({ success: false, message: "Transaction not found" });
 
 const sendInvalidBody = (res) =>
-  res
-    .status(400)
-    .json({ success: false, message: "Request body must be a JSON object" });
+  res.status(400).json({ success: false, message: "Request body must be a JSON object" });
 
-// Make user text safe to use inside a regular expression
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-// "2026-12-05" -> Date (start or end of that day, UTC). Returns null if invalid.
 const parseDay = (value, endOfDay = false) => {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
   const time = endOfDay ? "T23:59:59.999Z" : "T00:00:00.000Z";
@@ -34,7 +27,6 @@ const parseDay = (value, endOfDay = false) => {
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 };
 
-// Turns req.query into a MongoDB filter. Returns { filter } or { error }.
 const buildFilter = (query) => {
   const { search, type, category, startDate, endDate } = query;
   const filter = {};
@@ -74,9 +66,7 @@ const buildFilter = (query) => {
   return { filter };
 };
 
-// ---------- Controllers ----------
-
-// GET /api/transactions?search=&type=&category=&startDate=&endDate=&limit=
+// GET /api/transactions
 const getTransactions = async (req, res, next) => {
   try {
     const { filter, error } = buildFilter(req.query);
@@ -84,20 +74,18 @@ const getTransactions = async (req, res, next) => {
       return res.status(400).json({ success: false, message: error });
     }
 
-    let query = Transaction.find(filter).sort({ date: -1, createdAt: -1 });
+    let query = Transaction.find({ ...filter, user: req.user._id }).sort({
+      date: -1,
+      createdAt: -1,
+    });
 
-    // Optional ?limit=5 (maximum 100)
     const limit = Number.parseInt(req.query.limit, 10);
     if (Number.isInteger(limit) && limit > 0) {
       query = query.limit(Math.min(limit, 100));
     }
 
     const transactions = await query;
-    res.status(200).json({
-      success: true,
-      count: transactions.length,
-      data: transactions,
-    });
+    res.status(200).json({ success: true, count: transactions.length, data: transactions });
   } catch (error) {
     next(error);
   }
@@ -106,10 +94,11 @@ const getTransactions = async (req, res, next) => {
 // GET /api/transactions/:id
 const getTransactionById = async (req, res, next) => {
   try {
-    const transaction = await Transaction.findById(req.params.id);
-    if (!transaction) {
-      return sendNotFound(res);
-    }
+    const transaction = await Transaction.findOne({
+      _id: req.params.id,
+      user: req.user._id,
+    });
+    if (!transaction) return sendNotFound(res);
     res.status(200).json({ success: true, data: transaction });
   } catch (error) {
     next(error);
@@ -119,10 +108,11 @@ const getTransactionById = async (req, res, next) => {
 // POST /api/transactions
 const createTransaction = async (req, res, next) => {
   try {
-    if (!isValidBody(req.body)) {
-      return sendInvalidBody(res);
-    }
-    const transaction = await Transaction.create(pickFields(req.body));
+    if (!isValidBody(req.body)) return sendInvalidBody(res);
+    const transaction = await Transaction.create({
+      ...pickFields(req.body),
+      user: req.user._id,
+    });
     res.status(201).json({ success: true, data: transaction });
   } catch (error) {
     next(error);
@@ -132,17 +122,13 @@ const createTransaction = async (req, res, next) => {
 // PUT /api/transactions/:id
 const updateTransaction = async (req, res, next) => {
   try {
-    if (!isValidBody(req.body)) {
-      return sendInvalidBody(res);
-    }
-    const transaction = await Transaction.findByIdAndUpdate(
-      req.params.id,
+    if (!isValidBody(req.body)) return sendInvalidBody(res);
+    const transaction = await Transaction.findOneAndUpdate(
+      { _id: req.params.id, user: req.user._id },
       pickFields(req.body),
       { new: true, runValidators: true }
     );
-    if (!transaction) {
-      return sendNotFound(res);
-    }
+    if (!transaction) return sendNotFound(res);
     res.status(200).json({ success: true, data: transaction });
   } catch (error) {
     next(error);
@@ -152,10 +138,11 @@ const updateTransaction = async (req, res, next) => {
 // DELETE /api/transactions/:id
 const deleteTransaction = async (req, res, next) => {
   try {
-    const transaction = await Transaction.findByIdAndDelete(req.params.id);
-    if (!transaction) {
-      return sendNotFound(res);
-    }
+    const transaction = await Transaction.findOneAndDelete({
+      _id: req.params.id,
+      user: req.user._id,
+    });
+    if (!transaction) return sendNotFound(res);
     res.status(200).json({ success: true, message: "Transaction deleted" });
   } catch (error) {
     next(error);

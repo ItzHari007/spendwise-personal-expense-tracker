@@ -52,6 +52,12 @@ const transactionSchema = new mongoose.Schema(
       maxlength: [300, "Description cannot be longer than 300 characters"],
       default: "",
     },
+    user: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: [true, "User is required"],
+      index: true,
+    },
   },
   {
     timestamps: true,

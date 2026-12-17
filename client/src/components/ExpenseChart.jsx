@@ -2,8 +2,8 @@ import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip, Legend } from "recha
 import { formatCurrency } from "../utils/formatters";
 
 const COLORS = [
-  "#6366f1", "#f59e0b", "#10b981", "#ef4444", "#3b82f6",
-  "#ec4899", "#8b5cf6", "#14b8a6", "#f97316",
+  "#14213d", "#b08d57", "#2f6b4f", "#9b2c2c", "#4a6fa5",
+  "#8a6d3b", "#5e548e", "#3d7a78", "#a0522d",
 ];
 
 function ExpenseChart({ data }) {

@@ -1,5 +1,8 @@
 require("dotenv").config();
-
+if (!process.env.JWT_SECRET) {
+  console.error("JWT_SECRET is missing in .env");
+  process.exit(1);
+}
 const connectDB = require("./config/db");
 const app = require("./app");
 
